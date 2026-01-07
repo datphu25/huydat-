@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>HU Berlin - Studentenportal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+:root {
+    --hu-blue: #003366;
+    --hu-blue-light: #e6f0ff;
+    --hu-grey-bg: #f2f2f2;
+    --hu-border: #d0d7e2;
+}
+* { box-sizing:border-box; }
+body { font-family:Arial,sans-serif; background-color:var(--hu-grey-bg); margin:0; padding:0; }
+body::before { content:""; position:fixed; top:50%; left:50%; width:500px; height:500px; background:url('https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Siegel_Humboldt-Universit%C3%A4t.svg/600px-Siegel_Humboldt-Universit%C3%A4t.svg.png') no-repeat center center; background-size:contain; opacity:0.12; transform:translate(-50%,-50%); z-index:-1; pointer-events:none; }
+
+#headerLogo { text-align:center; padding:16px 0; background-color:var(--hu-blue); border-bottom:3px solid #002244; }
+#headerLogo img { height:70px; }
+
+#dashboard { max-width:1000px; margin:24px auto 60px auto; padding:24px; background:white; border-radius:10px; box-shadow:0 0 15px rgba(0,0,0,0.15); position:relative; z-index:1; }
+
+h2 { text-align:center; color:var(--hu-blue); font-weight:bold; margin:0 0 10px; }
+#userDisplay { text-align:center; margin-bottom:20px; color:#555; font-size:14px; }
+
+.student-card { display:flex; flex-wrap:wrap; gap:16px; background:var(--hu-blue-light); border-radius:10px; padding:16px; border:1px solid var(--hu-border); margin-bottom:20px; }
+.student-card-left { flex:1 1 220px; }
+.student-card-right { flex:1 1 200px; text-align:right; font-size:13px; color:#555; }
+
+.student-name { font-size:20px; font-weight:bold; color:var(--hu-blue); }
+.student-meta { margin-top:6px; font-size:14px; color:#333; }
+.student-meta span { display:block; }
+
+.gpa-badge { display:inline-block; margin-top:10px; padding:4px 10px; border-radius:999px; background:#e2f4e2; color:#056105; font-weight:bold; font-size:13px; }
+.gpa-progress { margin-top:12px; }
+.gpa-progress-label { font-size:13px; margin-bottom:4px; color:#444; }
+.gpa-progress-bar { width:100%; height:10px; background:#e0e0e0; border-radius:999px; overflow:hidden; }
+.gpa-progress-fill { height:100%; background:linear-gradient(90deg,#00b894,#0984e3); width:0%; transition:width 0.8s ease; }
+
+.tabs { display:flex; border-bottom:2px solid var(--hu-blue); margin-bottom:20px; margin-top:10px; }
+.tab { flex:1; padding:10px; text-align:center; cursor:pointer; font-weight:bold; color:var(--hu-blue); border-right:1px solid var(--hu-blue); background:var(--hu-blue-light); transition:background 0.2s,color 0.2s; font-size:14px; }
+.tab:last-child { border-right:none; }
+.tab.active { background:var(--hu-blue); color:white; }
+.tab-content { display:none; animation:fadeIn 0.2s ease-in-out; }
+.tab-content.active { display:block; }
+
+@keyframes fadeIn { from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);} }
+
+p, li { font-size:15px; color:#003366; line-height:1.5; }
+table { width:100%; border-collapse:collapse; margin-top:10px; font-size:14px; }
+table, th, td { border:1px solid #c5cce0; }
+th, td { padding:8px; text-align:left; }
+th { background-color:var(--hu-blue); color:#fff; }
+tbody tr:nth-child(even) { background:#f7f8fc; }
+tbody tr:hover { background:#eaf1ff; }
+
+.section-title { font-weight:bold; color:var(--hu-blue); margin-top:5px; margin-bottom:8px; }
+.info-block { background:#f7f9ff; border:1px solid var(--hu-border); border-radius:8px; padding:10px 12px; margin-bottom:10px; font-size:14px; }
+.info-block ul { margin:6px 0 0 18px; padding:0; }
+.info-block li { color:#333; }
+.badge-ok { display:inline-block; padding:2px 8px; border-radius:999px; background:#e3f8e3; color:#206020; font-size:12px; margin-left:4px; }
+
+button { width:100%; background:var(--hu-blue); color:white; padding:10px; border:none; margin-top:20px; border-radius:8px; cursor:pointer; font-size:15px; font-weight:bold; }
+button:hover { background:#002244; }
+
+#courseDetail { margin-top:10px; background:#f7f9ff; border:1px solid var(--hu-border); padding:10px; border-radius:8px; display:none; }
+@media(max-width:700px){#dashboard{margin:10px;padding:16px;} .tabs{flex-direction:column;} .tab{border-right:none;border-bottom:1px solid var(--hu-blue);} .tab:last-child{border-bottom:none;}}
+</style>
+</head>
+<body>
+
+<div id="headerLogo">
+<img src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Siegel_Humboldt-Universit%C3%A4t.svg/600px-Siegel_Humboldt-Universit%C3%A4t.svg.png" alt="HU Berlin Logo">
+</div>
+
+<div id="dashboard">
+<h2>Studenten-Dashboard</h2>
+<p id="userDisplay"></p>
+
+<div class="student-card">
+<div class="student-card-left">
+<div class="student-name" id="cardName"></div>
+<div class="student-meta">
+<span><b>Matrikelnummer:</b> <span id="cardMatrikel"></span></span>
+<span><b>Studiengang:</b> <span id="cardFaculty"></span></span>
+<span><b>Status:</b> <span id="cardStatus"></span></span>
+</div>
+<div class="gpa-badge">GPA: <span id="cardGpa"></span></div>
+<div class="gpa-progress">
+<div class="gpa-progress-label">Studienfortschritt (GPA / 4.0)</div>
+<div class="gpa-progress-bar"><div class="gpa-progress-fill" id="gpaFill"></div></div>
+</div>
+</div>
+<div class="student-card-right">
+<div><b>Geburtsdatum:</b> <span id="cardBirth"></span></div>
+<div><b>Nationalität:</b> <span id="cardNationality"></span></div>
+<div><b>E-Mail:</b> <span id="cardEmail"></span></div>
+<div><b>Adresse:</b> <span id="cardAddress"></span></div>
+</div>
+</div>
+
+<div class="tabs">
+<div class="tab active" data-tab="info">Persönliche Daten</div>
+<div class="tab" data-tab="kurse">Kurse</div>
+<div class="tab" data-tab="noten">Noten</div>
+<div class="tab" data-tab="nachrichten">Nachrichten</div>
+</div>
+
+<div id="info" class="tab-content active">
+<div class="section-title">Stammdaten</div>
+<p><b>Name:</b> <span id="pName"></span></p>
+<p><b>Geburtsdatum:</b> <span id="pBirth"></span></p>
+<p><b>Nationalität:</b> <span id="pNationality"></span></p>
+<p><b>Email:</b> <span id="pEmail"></span></p>
+<p><b>Adresse:</b> <span id="pAddress"></span></p>
+<p><b>Matrikelnummer:</b> <span id="pMatrikel"></span></p>
+<p><b>Fakultät:</b> <span id="pFaculty"></span></p>
+<p><b>Status:</b> <span id="pStatus"></span></p>
+</div>
+
+<div id="kurse" class="tab-content">
+<div class="section-title">Aktuelle & frühere Kurse</div>
+<ul id="courseList"></ul>
+
+<div id="courseDetail">
+<p><b>Kursname:</b> <span id="detailName"></span></p>
+<p><b>Kurscode:</b> <span id="detailCode"></span></p>
+<p><b>Dozent:</b> <span id="detailInstructor"></span></p>
+<p><b>Sitzung:</b> 1</p>
+<p><b>Uhrzeit:</b> <span id="detailTime"></span></p>
+<p><b>Status:</b> <span id="detailStatus"></span></p>
+</div>
+
+<div class="section-title">Stundenplan (Übersicht)</div>
+<table>
+<thead>
+<tr><th>Tag</th><th>Kurs</th><th>Raum</th><th>Beginn</th><th>Ende</th></tr>
+</thead>
+<tbody id="timetableBody"></tbody>
+</table>
+</div>
+
+<div id="noten" class="tab-content">
+<div class="section-title">Punktestand / Noten</div>
+<table>
+<thead><tr><th>Kurs</th><th>A1</th><th>A2</th><th>Endnote</th></tr></thead>
+<tbody id="gradeTableBody"></tbody>
+</table>
+<p class="gpa">Gesamt GPA: <span id="gpaValue"></span></p>
+</div>
+
+<div id="nachrichten" class="tab-content">
+<div class="section-title">Nachrichten</div>
+<ul id="messageList"></ul>
+<div class="section-title">Angemeldete Kurse</div>
+<table id="registeredCourses">
+<thead><tr><th>Anmeldedatum</th><th>Kurs</th><th>Kurscode</th><th>Raum</th><th>Beginn</th><th>Ende</th></tr></thead>
+<tbody></tbody>
+</table>
+<div class="section-title">Hinweise</div>
+<div class="info-block">
+<b>Semesterstatus</b>
+<ul>
+<li>Immatrikulation für das Wintersemester 2025/2026 <span class="badge-ok">OK</span></li>
+<li>Rückmeldung & Gebühren sind bezahlt <span class="badge-ok">OK</span></li>
+</ul>
+</div>
+</div>
+
+<button onclick="location.reload()">Ausloggen</button>
+</div>
+
+<script>
+const student={
+username:"2111040823",
+name:"Phu Dat Nguyen",
+birth:"25.07.2004",
+nationality:"Vietnam",
+email:"datphunguyen66@gmail.com",
+address:"Checkpoint Charlie, Berlin",
+matrikel:"2111040823",
+faculty:"Informatik",
+status:"Aktiv",
+gpa:3.79,
+courses:[
+{name:"Webentwicklung",code:"WE101",room:"A1.101",start:"08:00",end:"14:00",date:"03/10/2024",day:"Montag",instructor:"Dr. Müller"},
+{name:"Datenbanken",code:"DB201",room:"B2.202",start:"08:00",end:"14:00",date:"03/10/2024",day:"Dienstag",instructor:"Prof. Schmidt"},
+{name:"Algorithmen und Datenstrukturen",code:"ADS301",room:"C3.303",start:"08:00",end:"14:00",date:"03/10/2024",day:"Mittwoch",instructor:"Dr. Lange"},
+{name:"Betriebssysteme",code:"OS401",room:"D4.404",start:"08:00",end:"14:00",date:"03/10/2024",day:"Donnerstag",instructor:"Prof. Meier"},
+{name:"Französisch",code:"FR501",room:"E5.505",start:"08:00",end:"14:00",date:"03/10/2024",day:"Freitag",instructor:"Mme. Dubois"},
+{name:"Mathematik 1",code:"MATH101",room:"F1.101",start:"08:00",end:"10:00",date:"01/03/2023",day:"Montag",instructor:"Dr. Bauer",status:"abgeschlossen"},
+{name:"Physik 1",code:"PHY101",room:"F1.102",start:"10:00",end:"12:00",date:"02/03/2023",day:"Dienstag",instructor:"Dr. Klein",status:"abgeschlossen"},
+{name:"Programmieren 1",code:"PRG101",room:"F1.103",start:"12:00",end:"14:00",date:"03/03/2023",day:"Mittwoch",instructor:"Prof. Weber",status:"abgeschlossen"},
+{name:"Informatik Grundlagen",code:"INF101",room:"F1.104",start:"08:00",end:"10:00",date:"04/03/2023",day:"Donnerstag",instructor:"Dr. Neumann",status:"abgeschlossen"},
+{name:"Mathematik 2",code:"MATH201",room:"F1.105",start:"10:00",end:"12:00",date:"05/03/2023",day:"Freitag",instructor:"Dr. Schneider",status:"abgeschlossen"},
+{name:"Physik 2",code:"PHY201",room:"F1.106",start:"12:00",end:"14:00",date:"06/03/2023",day:"Montag",instructor:"Dr. Fischer",status:"abgeschlossen"},
+{name:"Programmieren 2",code:"PRG201",room:"F1.107",start:"08:00",end:"10:00",date:"07/03/2023",day:"Dienstag",instructor:"Prof. Zimmer",status:"abgeschlossen"},
+{name:"Datenstrukturen",code:"DS201",room:"F1.108",start:"10:00",end:"12:00",date:"08/03/2023",day:"Mittwoch",instructor:"Dr. Wolf",status:"abgeschlossen"},
+{name:"Betriebssysteme 2",code:"OS201",room:"F1.109",start:"12:00",end:"14:00",date:"09/03/2023",day:"Donnerstag",instructor:"Prof. König",status:"abgeschlossen"},
+{name:"Software Engineering",code:"SE301",room:"F1.110",start:"08:00",end:"10:00",date:"10/03/2023",day:"Freitag",instructor:"Dr. Hofmann",status:"abgeschlossen"},
+{name:"Netzwerke",code:"NET301",room:"F1.111",start:"10:00",end:"12:00",date:"11/03/2023",day:"Montag",instructor:"Prof. Braun",status:"abgeschlossen"},
+{name:"Datenbanksysteme 2",code:"DB301",room:"F1.112",start:"12:00",end:"14:00",date:"12/03/2023",day:"Dienstag",instructor:"Dr. Hartmann",status:"abgeschlossen"}
+],
+grades:[
+{course:"Webentwicklung",a1:3.5,a2:3.8,final:3.9},
+{course:"Datenbanken",a1:3.2,a2:3.6,final:3.7},
+{course:"Algorithmen und Datenstrukturen",a1:3.7,a2:3.9,final:3.8},
+{course:"Betriebssysteme",a1:3.4,a2:3.7,final:3.6},
+{course:"Französisch",a1:3.8,a2:3.9,final:4.0},
+{course:"Mathematik 1",a1:3.0,a2:3.2,final:3.1},
+{course:"Physik 1",a1:2.8,a2:3.0,final:2.9},
+{course:"Programmieren 1",a1:3.4,a2:3.6,final:3.5},
+{course:"Informatik Grundlagen",a1:3.1,a2:3.3,final:3.2},
+{course:"Mathematik 2",a1:3.5,a2:3.6,final:3.6},
+{course:"Physik 2",a1:3.0,a2:3.2,final:3.1},
+{course:"Programmieren 2",a1:3.6,a2:3.8,final:3.7},
+{course:"Datenstrukturen",a1:3.4,a2:3.5,final:3.5},
+{course:"Betriebssysteme 2",a1:3.3,a2:3.5,final:3.4},
+{course:"Software Engineering",a1:3.7,a2:3.8,final:3.8},
+{course:"Netzwerke",a1:3.2,a2:3.4,final:3.3},
+{course:"Datenbanksysteme 2",a1:3.5,a2:3.7,final:3.6}
+],
+messages:["Willkommen im Wintersemester 2025/2026!","Ihre Anmeldung zu den Kursen wurde erfolgreich durchgeführt."]
+};
+
+// Anzeige student info
+document.getElementById("cardName").innerText=student.name;
+document.getElementById("cardMatrikel").innerText=student.matrikel;
+document.getElementById("cardFaculty").innerText=student.faculty;
+document.getElementById("cardStatus").innerText=student.status;
+document.getElementById("cardGpa").innerText=student.gpa;
+document.getElementById("gpaFill").style.width=(student.gpa/4*100)+"%";
+document.getElementById("cardBirth").innerText=student.birth;
+document.getElementById("cardNationality").innerText=student.nationality;
+document.getElementById("cardEmail").innerText=student.email;
+document.getElementById("cardAddress").innerText=student.address;
+
+["pName","pBirth","pNationality","pEmail","pAddress","pMatrikel","pFaculty","pStatus"].forEach(id=>{
+  const map={pName:"name",pBirth:"birth",pNationality:"nationality",pEmail:"email",pAddress:"address",pMatrikel:"matrikel",pFaculty:"faculty",pStatus:"status"};
+  document.getElementById(id).innerText=student[map[id]];
+});
+
+// Tabs
+document.querySelectorAll(".tab").forEach(tab=>{
+  tab.addEventListener("click",()=>{ 
+    document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+    document.querySelectorAll(".tab-content").forEach(c=>c.classList.remove("active"));
+    tab.classList.add("active");
+    document.getElementById(tab.dataset.tab).classList.add("active");
+  });
+});
+
+// Kursliste
+const courseListEl=document.getElementById("courseList");
+student.courses.forEach(c=>{
+  const li=document.createElement("li");
+  li.innerHTML=`<b>${c.name}</b> (${c.code}) - ${c.day} ${c.start} bis ${c.end} <span style="color:gray">${c.status||'aktiv'}</span>`;
+  li.style.cursor="pointer";
+  li.addEventListener("click",()=>{
+    document.getElementById("courseDetail").style.display="block";
+    document.getElementById("detailName").innerText=c.name;
+    document.getElementById("detailCode").innerText=c.code;
+    document.getElementById("detailInstructor").innerText=c.instructor;
+    document.getElementById("detailTime").innerText=c.start+" - "+c.end;
+    document.getElementById("detailStatus").innerText=c.status||"aktiv";
+  });
+  courseListEl.appendChild(li);
+});
+
+// Stundenplan
+const timetableBody=document.getElementById("timetableBody");
+student.courses.forEach(c=>{
+  const tr=document.createElement("tr");
+  tr.innerHTML=`<td>${c.day}</td><td>${c.name}</td><td>${c.room}</td><td>${c.start}</td><td>${c.end}</td>`;
+  timetableBody.appendChild(tr);
+});
+
+// Noten
+const gradeTableBody=document.getElementById("gradeTableBody");
+student.grades.forEach(g=>{
+  const tr=document.createElement("tr");
+  tr.innerHTML=`<td>${g.course}</td><td>${g.a1}</td><td>${g.a2}</td><td>${g.final}</td>`;
+  gradeTableBody.appendChild(tr);
+});
+document.getElementById("gpaValue").innerText=student.gpa.toFixed(2);
+
+// Nachrichten
+const messageList=document.getElementById("messageList");
+student.messages.forEach(msg=>{
+  const li=document.createElement("li");
+  li.innerText=msg;
+  messageList.appendChild(li);
+});
+
+// Registrierte Kurse (Nachrichten Tab)
+const regTableBody=document.querySelector("#registeredCourses tbody");
+student.courses.forEach(c=>{
+  const tr=document.createElement("tr");
+  tr.innerHTML=`<td>${c.date}</td><td>${c.name}</td><td>${c.code}</td><td>${c.room}</td><td>${c.start}</td><td>${c.end}</td>`;
+  regTableBody.appendChild(tr);
+});
+</script>
+
+</body>
+</html>
